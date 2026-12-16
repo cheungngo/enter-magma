@@ -1,0 +1,30 @@
+[enter_sis]
+sis_version = "2.0"
+package = "enter-magma"
+package_version = "1.0.0"
+bar_increment = 0
+miss_not_zero = true
+
+[core]
+min_enter_core_version = "2.1.0"
+standalone_fallback_parity = true
+
+[sibling_bridges]
+cgr_enter = ">=8.1.0"
+enter_twas = ">=3.1.0"
+enter_coloc = ">=3.1.0"
+enter_ldsc = ">=3.0.0"
+
+[governance]
+claim_rules = ["ENT221", "ENT222", "ENT223", "ENT224", "ENT225", "ENT226"]
+metamorphic_tests = [
+  "MT-019",
+  "MT-020",
+  "MT-021",
+  "MT-022",
+  "MT-023",
+  "MT-024",
+  "MT-025",
+  "MT-026",
+]
+experimental_quarantine_adr = "ADR-005"
