@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/cheungngo/enter-magma/schemas/study.schema.json",
+  "title": "ENTER-MAGMA v2.0.0 Study Specification (ENTER-SIS 2.1)",
+  "type": "object",
+  "required": ["schema_version", "study"],
+  "properties": {
+    "schema_version": { "type": "string", "enum": ["2.0", "2.1"] },
+    "study": {
+      "type": "object",
+      "required": ["id", "bar_increment"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "mode": { "type": "string", "enum": ["synthetic_validation", "discovery", "replication"] },
+        "bar_increment": { "type": "integer", "const": 0 }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "properties": {
+        "backend_policy": { "type": "string", "enum": ["explicit", "standalone"] },
+        "allow_silent_fallback": { "type": "boolean", "const": false },
+        "random_seed": { "type": "integer" },
+        "memory_mb": { "type": "number", "minimum": 64 }
+      }
+    },
+    "gene": {
+      "type": "object",
+      "properties": {
+        "primary_method": { "type": "string" },
+        "reference_comparison": { "type": "string" },
+        "preserve_component_statistics": { "type": "boolean" }
+      }
+    },
+    "mapping": {
+      "type": "object",
+      "properties": {
+        "preserve_modalities": { "type": "boolean" },
+        "count_fallback_as_functional": { "type": "boolean", "const": false }
+      }
+    },
+    "pathway": {
+      "type": "object",
+      "properties": {
+        "declare_background": { "type": "boolean" },
+        "report_null_support": { "type": "boolean" },
+        "report_multiplicity_family": { "type": "boolean" }
+      }
+    },
+    "effector": {
+      "type": "object",
+      "properties": {
+        "require_loco": { "type": "boolean" },
+        "allow_uncalibrated_probability": { "type": "boolean", "const": false }
+      }
+    },
+    "reporting": {
+      "type": "object",
+      "properties": {
+        "require_execution_witnesses": { "type": "boolean" },
+        "include_open_obligations": { "type": "boolean" },
+        "separate_experimental_results": { "type": "boolean" }
+      }
+    }
+  }
+}

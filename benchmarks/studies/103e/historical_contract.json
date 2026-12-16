@@ -1,0 +1,37 @@
+{
+  "benchmark_id": "STUDY_103E_SYNTHETIC_BENCHMARK",
+  "schema_version": "2.1",
+  "bar_increment": 0,
+  "historical_defects_tracked": [
+    "position_based_bins_labeled_ld_bins",
+    "cis_window_chi2_labeled_ldsc",
+    "single_locus_pathway_dominance",
+    "small_gene_set_empirical_p_floor",
+    "missing_independent_gwas_replication",
+    "overlapping_immune_pathway_hubs",
+    "gene_level_pleiotropy_overlap",
+    "spatial_immune_burden_sensitivity",
+    "unequal_donor_contributions",
+    "unverified_source_annotations"
+  ],
+  "modes": [
+    "historical_estimator_reproduction",
+    "contract_corrected_execution",
+    "independently_validated_alternative_estimator"
+  ],
+  "diff_attribution_taxonomy": [
+    "INPUT_CHANGE",
+    "ESTIMAND_CHANGE",
+    "LD_REFERENCE_CHANGE",
+    "NUMERICAL_CORRECTION",
+    "ELIGIBILITY_CHANGE",
+    "DEPENDENCE_CORRECTION",
+    "MULTIPLICITY_CHANGE",
+    "POLICY_CHANGE",
+    "UNRESOLVED"
+  ],
+  "policy": {
+    "overwrite_historical_results": false,
+    "promote_previous_biological_conclusions": false
+  }
+}

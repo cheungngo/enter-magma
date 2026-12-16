@@ -1,20 +1,10 @@
 cff-version: 1.2.0
-title: "enter-magma: Audited ENTER-SIS 2.0 Multi-Stage Gene, Effector, Pathway, Single-Cell, and Spatial GWAS Engine"
-message: "If you use this software, please cite it using the metadata from this file."
-type: software
-authors:
-  - family-names: Cheung
-    given-names: N.
-version: "1.0.0"
+message: "If you use ENTER-MAGMA in academic work, please cite this software."
+title: "enter-magma: Audited ENTER-SIS 2.1 Multi-Stage GWAS Downstream Analysis Engine"
+version: "2.0.0"
 date-released: "2026-12-16"
-license: MIT
+authors:
+  - family-names: "Cheung"
+    given-names: "N."
 repository-code: "https://github.com/cheungngo/enter-magma"
-keywords:
-  - GWAS
-  - MAGMA
-  - mBAT-combo
-  - FLAMES
-  - GSA-MiXeR
-  - scDRS
-  - gsMap
-  - ENTER-SIS
+license: "MIT"

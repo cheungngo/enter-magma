@@ -1,0 +1,40 @@
+schema_version: "2.1"
+
+study:
+  id: ENTER_MAGMA_BENCHMARK_01
+  mode: synthetic_validation
+  bar_increment: 0
+
+execution:
+  backend_policy: explicit
+  allow_silent_fallback: false
+  random_seed: 2026
+  memory_mb: 8192
+
+inputs:
+  require_content_hashes: true
+  require_genome_build: true
+  require_variant_order: true
+
+gene:
+  primary_method: enter_multigamma
+  reference_comparison: gcta_mbat_combo
+  preserve_component_statistics: true
+
+mapping:
+  preserve_modalities: true
+  count_fallback_as_functional: false
+
+pathway:
+  declare_background: true
+  report_null_support: true
+  report_multiplicity_family: true
+
+effector:
+  require_loco: true
+  allow_uncalibrated_probability: false
+
+reporting:
+  require_execution_witnesses: true
+  include_open_obligations: true
+  separate_experimental_results: true

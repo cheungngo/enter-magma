@@ -1,9 +1,11 @@
-"""enter-magma: Audited ENTER-SIS 2.0 multi-stage GWAS downstream analysis package."""
+"""enter-magma: Audited ENTER-SIS 2.1 multi-stage GWAS downstream analysis package."""
 
 from __future__ import annotations
 
 from enter_magma._compat import (
     BAR_INCREMENT,
+    ExecutionState,
+    ExecutionWitness,
     ExperimentalResult,
     ExperimentalWarning,
     Lifted,
@@ -11,23 +13,43 @@ from enter_magma._compat import (
     PValue,
     SemanticRegistry,
     acat_array,
-    bh_fdr_array,
+    acat_array_with_witness,
     backend_info,
+    bh_fdr_array,
+    parse_version_key,
+    version_satisfies,
 )
 from enter_magma.contracts.schemas import (
+    AdjudicationOutcome,
     CertificationInterval,
+    EvidenceEdgeType,
+    EvidenceLineage,
     GeneEquivalenceClass,
+    GeneRelationship,
     GeneTestContract,
     ImportedDatumCertificate,
+    IntervalKind,
+    LDReferenceCertificate,
     NullModelDisagreementReport,
+    NullSupportCertificate,
     OverlapNullContract,
     SampleSizeContract,
     StageBoundaryToken,
     StudyManifestV2,
+    UncertaintyReport,
+    VariantKey,
+    VariantUniverseReport,
+)
+from enter_magma.registry import (
+    ApplicabilityContract,
+    DEFAULT_METHOD_REGISTRY,
+    MATHEMATICAL_APPLICABILITY_REGISTRY,
+    MethodImplementation,
+    ValidationState,
 )
 
-__version__ = "1.0.0"
-SIS_VERSION = "2.0"
+__version__ = "2.0.0"
+SIS_VERSION = "2.1"
 MIN_ENTER_CORE_VERSION = "2.1.0"
 
 __all__ = [
@@ -35,6 +57,8 @@ __all__ = [
     "SIS_VERSION",
     "MIN_ENTER_CORE_VERSION",
     "BAR_INCREMENT",
+    "ExecutionState",
+    "ExecutionWitness",
     "Lifted",
     "MissingReason",
     "PValue",
@@ -42,8 +66,21 @@ __all__ = [
     "ExperimentalWarning",
     "SemanticRegistry",
     "acat_array",
+    "acat_array_with_witness",
     "bh_fdr_array",
     "backend_info",
+    "parse_version_key",
+    "version_satisfies",
+    "AdjudicationOutcome",
+    "EvidenceEdgeType",
+    "EvidenceLineage",
+    "IntervalKind",
+    "UncertaintyReport",
+    "VariantKey",
+    "VariantUniverseReport",
+    "LDReferenceCertificate",
+    "GeneRelationship",
+    "NullSupportCertificate",
     "ImportedDatumCertificate",
     "CertificationInterval",
     "SampleSizeContract",
@@ -53,4 +90,9 @@ __all__ = [
     "NullModelDisagreementReport",
     "StageBoundaryToken",
     "StudyManifestV2",
+    "MethodImplementation",
+    "ValidationState",
+    "DEFAULT_METHOD_REGISTRY",
+    "ApplicabilityContract",
+    "MATHEMATICAL_APPLICABILITY_REGISTRY",
 ]

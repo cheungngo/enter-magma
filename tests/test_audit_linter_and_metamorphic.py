@@ -59,7 +59,10 @@ class TestAuditLinterAndMetamorphic(unittest.TestCase):
         s = np.diag([1.0, -1.0, 1.0])
         R_flip = s @ R @ s
         z_flip = s @ z
-        flipped = mbat_combo_gene_test("G1", "chr1", z_flip, R_flip, ld_certificate=cert, n_ld=503)
+        cert_flip = ImportedDatumCertificate.from_array(
+            R_flip, datum_type=DatumType.LD_MATRIX, genome_build=GenomeBuild.GRCH38, source_uri="mem://mt019_flip", n_samples=503
+        )
+        flipped = mbat_combo_gene_test("G1", "chr1", z_flip, R_flip, ld_certificate=cert_flip, n_ld=503)
         self.assertAlmostEqual(base.mbat_combo_p.value, flipped.mbat_combo_p.value, places=12)
         self.assertAlmostEqual(base.magma_mean_p.value, flipped.magma_mean_p.value, places=12)
 
@@ -67,7 +70,10 @@ class TestAuditLinterAndMetamorphic(unittest.TestCase):
         perm = [2, 0, 1]
         R_perm = R[np.ix_(perm, perm)]
         z_perm = z[perm]
-        permuted = mbat_combo_gene_test("G1", "chr1", z_perm, R_perm, ld_certificate=cert, n_ld=503)
+        cert_perm = ImportedDatumCertificate.from_array(
+            R_perm, datum_type=DatumType.LD_MATRIX, genome_build=GenomeBuild.GRCH38, source_uri="mem://mt019_perm", n_samples=503
+        )
+        permuted = mbat_combo_gene_test("G1", "chr1", z_perm, R_perm, ld_certificate=cert_perm, n_ld=503)
         self.assertAlmostEqual(base.mbat_combo_p.value, permuted.mbat_combo_p.value, places=12)
 
     def test_mt020_synthetic_haplotype_masking_recovery(self) -> None:

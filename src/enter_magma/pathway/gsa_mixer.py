@@ -1,16 +1,11 @@
-"""Stage 4: Univariate GSA-MiXeR spike-and-slab fold-enrichment engine.
+"""Stage 4: ENTER_LD_SCORE_MIXTURE_V1 (GSA-MiXeR-inspired variance mixture; MAG-606).
 
-Models variant effect sizes under the causal spike-and-slab mixture
-    beta_i ~ (1 - pi_1) * delta_0 + pi_1 * N(0, sigma_i^2)
-where sigma_i^2 = sigma_0^2 * exp(g_i * theta_set) factorizes multiplicatively
-across baseline annotations and gene-set indicators.
-
-Outputs:
-- Fold enrichment of heritability per variant in the gene set.
-- Numerical Hessian-based finite-sample standard errors wrapped in an
-  Oai265-B ``CertificationInterval``.
-- AIC difference vs. the baseline model (resolving <10-gene pathways
-  underpowered in MAGMA competitive linear regression).
+Upgrades over v1.0.0:
+- Explicitly labeled ``ENTER_LD_SCORE_MIXTURE_V1`` pending official MiXeR parity.
+- Adds ``MixtureFitDiagnostics`` checking optimizer convergence, boundary hits,
+  gradient norm, Hessian rank & positive-definiteness, and identifiability.
+- Refuses unidentifiable variance estimates and unconverged fits instead of
+  silently using ``pinv(H)``.
 """
 
 from __future__ import annotations
@@ -26,8 +21,23 @@ from enter_magma.contracts.schemas import CertificationInterval
 
 
 @dataclass(frozen=True)
+class MixtureFitDiagnostics:
+    """Optimizer convergence, boundary, and Hessian identifiability diagnostics (MAG-606)."""
+
+    converged: bool
+    boundary_solution: bool
+    gradient_norm: Lifted[float]
+    hessian_rank: int
+    hessian_positive_definite: bool
+    identifiable: bool
+    n_informative_blocks: int
+    uncertainty_method: str
+    method_id: str = "ENTER_LD_SCORE_MIXTURE_V1"
+
+
+@dataclass(frozen=True)
 class GSAMiXeRResult:
-    """Univariate GSA-MiXeR fold-enrichment and AIC model comparison output."""
+    """Univariate ENTER_LD_SCORE_MIXTURE_V1 variance-multiplier and AIC output."""
 
     pathway_id: str
     n_genes_in_set: int
@@ -41,6 +51,8 @@ class GSAMiXeRResult:
     aic_baseline: Lifted[float]
     delta_aic: Lifted[float]
     lrt_p_value: PValue
+    diagnostics: MixtureFitDiagnostics | None = None
+    method_id: str = "ENTER_LD_SCORE_MIXTURE_V1"
 
 
 def _mixture_neg_loglik(
@@ -74,7 +86,7 @@ def _mixture_neg_loglik(
 
 
 def _numerical_hessian(fn, x: np.ndarray, eps: float = 1e-4) -> np.ndarray:
-    """Central-difference numerical Hessian matrix for standard error estimation."""
+    """Central-difference numerical Hessian matrix."""
     d = x.size
     H = np.zeros((d, d), dtype=float)
     f0 = fn(x)
@@ -107,19 +119,29 @@ def fit_gsa_mixer_univariate(
     n_ld: int,
     n_genes_in_set: int,
 ) -> GSAMiXeRResult:
-    """Fit univariate GSA-MiXeR fold enrichment, Hessian SEs, Oai265-B interval, and AIC."""
+    """Fit ENTER_LD_SCORE_MIXTURE_V1 with convergence, boundary, and Hessian identifiability checks."""
     z = np.asarray(z_scores, dtype=float).ravel()
     ld = np.asarray(ld_scores, dtype=float).ravel()
     mask = np.asarray(in_gene_set, dtype=bool).ravel()
 
-    if z.size == 0 or ld.size != z.size or mask.size != z.size or int(np.sum(mask)) == 0:
+    if z.size == 0 or ld.size != z.size or mask.size != z.size or int(np.sum(mask)) == 0 or int(np.sum(~mask)) == 0:
         reason = MissingReason.EMPTY_INTERSECTION
+        diag = MixtureFitDiagnostics(
+            converged=False,
+            boundary_solution=False,
+            gradient_norm=Lifted.missing(reason),
+            hessian_rank=0,
+            hessian_positive_definite=False,
+            identifiable=False,
+            n_informative_blocks=0,
+            uncertainty_method="unavailable",
+        )
         return GSAMiXeRResult(
             pathway_id=pathway_id,
             n_genes_in_set=int(n_genes_in_set),
             n_snps_in_set=int(np.sum(mask)) if mask.size == z.size else 0,
-            fold_enrichment=Lifted.missing(reason, pathway_id=pathway_id),
-            fold_enrichment_se=Lifted.missing(reason, pathway_id=pathway_id),
+            fold_enrichment=Lifted.missing(reason, detail="missing_target_or_background"),
+            fold_enrichment_se=Lifted.missing(reason, detail="missing_target_or_background"),
             cert_interval=CertificationInterval.from_estimate(float("nan"), float("nan"), n_ld=n_ld),
             pi1_estimate=Lifted.missing(reason),
             sigma0_sq_estimate=Lifted.missing(reason),
@@ -127,6 +149,7 @@ def fit_gsa_mixer_univariate(
             aic_baseline=Lifted.missing(reason),
             delta_aic=Lifted.missing(reason),
             lrt_p_value=PValue.missing(reason),
+            diagnostics=diag,
         )
 
     valid = np.isfinite(z) & np.isfinite(ld) & (ld > 0.0)
@@ -134,14 +157,25 @@ def fit_gsa_mixer_univariate(
     ld_v = ld[valid]
     m_v = mask[valid]
     n_set = int(np.sum(m_v))
-    if n_set == 0 or z2.size < 10:
+    n_bg = int(np.sum(~m_v))
+    if n_set == 0 or n_bg == 0 or z2.size < 10:
         reason = MissingReason.UNDERPOWERED
+        diag = MixtureFitDiagnostics(
+            converged=False,
+            boundary_solution=False,
+            gradient_norm=Lifted.missing(reason),
+            hessian_rank=0,
+            hessian_positive_definite=False,
+            identifiable=False,
+            n_informative_blocks=0,
+            uncertainty_method="unavailable",
+        )
         return GSAMiXeRResult(
             pathway_id=pathway_id,
             n_genes_in_set=int(n_genes_in_set),
             n_snps_in_set=n_set,
-            fold_enrichment=Lifted.missing(reason, n_snps_in_set=n_set),
-            fold_enrichment_se=Lifted.missing(reason, n_snps_in_set=n_set),
+            fold_enrichment=Lifted.missing(reason, sample_count=n_set),
+            fold_enrichment_se=Lifted.missing(reason, sample_count=n_set),
             cert_interval=CertificationInterval.from_estimate(float("nan"), float("nan"), n_ld=n_ld),
             pi1_estimate=Lifted.missing(reason),
             sigma0_sq_estimate=Lifted.missing(reason),
@@ -149,32 +183,42 @@ def fit_gsa_mixer_univariate(
             aic_baseline=Lifted.missing(reason),
             delta_aic=Lifted.missing(reason),
             lrt_p_value=PValue.missing(reason),
+            diagnostics=diag,
         )
 
-    # Moment-matched initialization so L-BFGS-B avoids flat pi1 -> 0 boundary
-    bg_excess = max(float(np.mean(z2[~m_v]) - 1.0), 0.05) if int(np.sum(~m_v)) > 0 else 0.2
+    bg_excess = max(float(np.mean(z2[~m_v]) - 1.0), 0.05)
     sig0_init = bg_excess / max(float(n_gwas) * float(np.mean(ld_v)), 1.0)
     log_sig0_init = max(-20.0, min(-2.0, math.log(max(sig0_init, 1e-10))))
     set_excess = max(float(np.mean(z2[m_v]) - 1.0), 0.05)
     log_fold_init = max(-2.0, min(5.0, math.log(max(set_excess / bg_excess, 0.1))))
+
+    bounds_base = [(-6.0, 2.0), (-20.0, -1.0)]
+    bounds_full = [(-6.0, 2.0), (-20.0, -1.0), (-4.0, 7.0)]
 
     base_res = optimize.minimize(
         _mixture_neg_loglik,
         x0=np.array([-1.0, log_sig0_init]),
         args=(z2, ld_v, float(n_gwas), m_v, False),
         method="L-BFGS-B",
-        bounds=[(-6.0, 2.0), (-20.0, -1.0)],
+        bounds=bounds_base,
     )
-    nll_base = float(base_res.fun)
-    aic_base = 2.0 * 2.0 + 2.0 * nll_base
-
     full_res = optimize.minimize(
         _mixture_neg_loglik,
         x0=np.array([float(base_res.x[0]), float(base_res.x[1]), log_fold_init]),
         args=(z2, ld_v, float(n_gwas), m_v, True),
         method="L-BFGS-B",
-        bounds=[(-6.0, 2.0), (-20.0, -1.0), (-4.0, 7.0)],
+        bounds=bounds_full,
     )
+
+    converged = bool(base_res.success and full_res.success)
+    grad_norm = float(np.linalg.norm(full_res.jac)) if hasattr(full_res, "jac") and full_res.jac is not None else float("nan")
+    at_boundary = any(
+        abs(float(full_res.x[i]) - lo) < 1e-4 or abs(float(full_res.x[i]) - hi) < 1e-4
+        for i, (lo, hi) in enumerate(bounds_full)
+    )
+
+    nll_base = float(base_res.fun)
+    aic_base = 2.0 * 2.0 + 2.0 * nll_base
     nll_full = float(full_res.fun)
     aic_full = 2.0 * 3.0 + 2.0 * nll_full
     delta_aic = aic_base - aic_full
@@ -188,24 +232,59 @@ def fit_gsa_mixer_univariate(
         lambda th: _mixture_neg_loglik(th, z2, ld_v, float(n_gwas), m_v, True),
         full_res.x,
     )
-    try:
-        cov = np.linalg.pinv(H)
-        var_log_fold = float(cov[2, 2])
-        if var_log_fold > 0.0 and math.isfinite(var_log_fold):
-            se_fold = fold_hat * math.sqrt(var_log_fold)
-        else:
+    H_sym = 0.5 * (H + H.T)
+    h_eigs = np.linalg.eigvalsh(H_sym)
+    h_rank = int(np.sum(np.abs(h_eigs) > 1e-8))
+    h_pd = bool(np.all(h_eigs > 1e-8))
+    identifiable = bool(converged and h_pd and not at_boundary)
+
+    se_fold = float("nan")
+    if h_pd:
+        try:
+            cov = np.linalg.inv(H_sym)
+            var_log_fold = float(cov[2, 2])
+            if var_log_fold > 0.0 and math.isfinite(var_log_fold):
+                se_fold = fold_hat * math.sqrt(var_log_fold)
+        except np.linalg.LinAlgError:
             se_fold = float("nan")
-    except np.linalg.LinAlgError:
-        se_fold = float("nan")
+
+    diag = MixtureFitDiagnostics(
+        converged=converged,
+        boundary_solution=at_boundary,
+        gradient_norm=Lifted.observed(grad_norm) if math.isfinite(grad_norm) else Lifted.missing(MissingReason.NON_FINITE),
+        hessian_rank=h_rank,
+        hessian_positive_definite=h_pd,
+        identifiable=identifiable,
+        n_informative_blocks=max(1, z2.size // 25),
+        uncertainty_method="composite_likelihood_hessian_heuristic" if math.isfinite(se_fold) else "unavailable",
+    )
+
+    if not converged:
+        return GSAMiXeRResult(
+            pathway_id=pathway_id,
+            n_genes_in_set=int(n_genes_in_set),
+            n_snps_in_set=n_set,
+            fold_enrichment=Lifted.missing(MissingReason.OPTIMIZER_FAILED, detail=str(full_res.message)),
+            fold_enrichment_se=Lifted.missing(MissingReason.OPTIMIZER_FAILED),
+            cert_interval=CertificationInterval.from_estimate(float("nan"), float("nan"), n_ld=n_ld),
+            pi1_estimate=Lifted.missing(MissingReason.OPTIMIZER_FAILED),
+            sigma0_sq_estimate=Lifted.missing(MissingReason.OPTIMIZER_FAILED),
+            aic_full=Lifted.missing(MissingReason.OPTIMIZER_FAILED),
+            aic_baseline=Lifted.missing(MissingReason.OPTIMIZER_FAILED),
+            delta_aic=Lifted.missing(MissingReason.OPTIMIZER_FAILED),
+            lrt_p_value=PValue.missing(MissingReason.OPTIMIZER_FAILED),
+            diagnostics=diag,
+        )
 
     lrt_stat = max(0.0, 2.0 * (nll_base - nll_full))
-    lrt_p = float(stats.chi2.sf(lrt_stat, df=1.0))
+    lrt_pv = PValue.from_log_p(float(stats.chi2.logsf(lrt_stat, df=1.0)))
 
     if math.isfinite(se_fold) and se_fold >= 0.0:
         se_lifted = Lifted.observed(float(se_fold))
-        ci = CertificationInterval.from_estimate(fold_hat, se_fold, n_ld=n_ld, method="gsa_mixer_hessian_oai265b")
+        ci = CertificationInterval.from_estimate(fold_hat, se_fold, n_ld=n_ld, method="HEURISTIC_LD_SENSITIVITY_V1")
     else:
-        se_lifted = Lifted.missing(MissingReason.SINGULAR_MATRIX, reason="non_psd_hessian")
+        miss_r = MissingReason.BOUNDARY_SOLUTION if at_boundary else MissingReason.UNIDENTIFIABLE_VARIANCE
+        se_lifted = Lifted.missing(miss_r, detail="non_psd_or_boundary_hessian")
         ci = CertificationInterval.from_estimate(float("nan"), float("nan"), n_ld=n_ld)
 
     return GSAMiXeRResult(
@@ -220,5 +299,6 @@ def fit_gsa_mixer_univariate(
         aic_full=Lifted.observed(float(aic_full)),
         aic_baseline=Lifted.observed(float(aic_base)),
         delta_aic=Lifted.observed(float(delta_aic)),
-        lrt_p_value=PValue.from_float(lrt_p),
+        lrt_p_value=lrt_pv,
+        diagnostics=diag,
     )

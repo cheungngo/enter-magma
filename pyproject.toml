@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "enter-magma"
-version = "1.0.0"
-description = "Audited, ENTER-SIS 2.0 aligned multi-stage gene, effector, pathway, single-cell, and spatial GWAS analysis engine"
+version = "2.0.0"
+description = "Audited, ENTER-SIS 2.1 aligned multi-stage gene, effector, pathway, single-cell, and spatial GWAS analysis engine"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -25,7 +25,7 @@ keywords = [
   "enter-sis",
 ]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Science/Research",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",

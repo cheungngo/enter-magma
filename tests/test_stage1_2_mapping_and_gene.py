@@ -57,12 +57,12 @@ class TestStage1And2(unittest.TestCase):
 
         # Verify H-MAGMA fallback tagging on rs1 (inside GENE_A, no loop)
         hic_mods = {e.source_type for e in g_hic.edges if e.snp_id == "rs1"}
-        self.assertEqual(hic_mods, {SourceModality.HIC_EXONIC_FALLBACK})
+        self.assertEqual(hic_mods, {SourceModality.POSITIONAL_FALLBACK})
 
         # Leave-one-modality-out ablation produces valid subgraphs
         abl = fused.leave_one_modality_out()
         self.assertIn("without_eqtl", abl)
-        self.assertIn("without_hic", abl)
+        self.assertIn("without_observed_hic", abl)
 
     def test_mbat_combo_vs_magma_and_ld_duplicate_classes(self) -> None:
         R = np.array([[1.0, 0.85], [0.85, 1.0]])
