@@ -1,4 +1,4 @@
-"""Tests for Stage 0 ingestion, Host-C-Measure-A certificates, and LD/binary singularity audits."""
+"""Tests for Stage 0 ingestion, Imported-Datum-Measure-A (ENTER-IMPORTED-DATUM-001) certificates, and LD/binary singularity audits."""
 
 from __future__ import annotations
 

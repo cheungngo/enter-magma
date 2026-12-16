@@ -1,0 +1,211 @@
+{
+  "cellular.scdrs.matched_control.v1": {
+    "claim_ceiling": [
+      "cell_score_enrichment"
+    ],
+    "display_name": "ENTER scDRS-inspired matched-control scorer",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "mbat_scdrs_score",
+    "implementation_kind": "approximation",
+    "method_id": "cellular.scdrs.matched_control.v1",
+    "module": "enter_magma.cellular.single_cell",
+    "notes": "Native mean/variance matched-control scorer with non-overlapping control-pool enforcement.",
+    "null_calibration": "PARTIAL",
+    "numerical_equivalence": "NOT_VERIFIED",
+    "reference_method": "scDRS",
+    "reference_software": "scDRS"
+  },
+  "effector.enter_locus_fusion.v1": {
+    "claim_ceiling": [
+      "relative_locus_ranking"
+    ],
+    "display_name": "ENTER Locus Fusion v1 (FLAMES-inspired heuristic)",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "flames_prioritize_effectors",
+    "implementation_kind": "heuristic",
+    "method_id": "effector.enter_locus_fusion.v1",
+    "module": "enter_magma.effector.flames",
+    "notes": "Normalized ranking score; not a calibrated posterior probability without external ExWAS calibration.",
+    "null_calibration": "NOT_VERIFIED",
+    "numerical_equivalence": "NOT_VERIFIED",
+    "reference_method": "FLAMES",
+    "reference_software": "FLAMES"
+  },
+  "effector.pops.loco_ridge.v1": {
+    "claim_ceiling": [
+      "polygenic_priority_ranking"
+    ],
+    "display_name": "ENTER LOCO ridge PoPS approximation",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "compute_pops_loco",
+    "implementation_kind": "approximation",
+    "method_id": "effector.pops.loco_ridge.v1",
+    "module": "enter_magma.effector.flames",
+    "notes": "Native standardized ridge LOCO scorer with fold-level lineage digests.",
+    "null_calibration": "NOT_VERIFIED",
+    "numerical_equivalence": "NOT_VERIFIED",
+    "reference_method": "PoPS",
+    "reference_software": "PoPS"
+  },
+  "gene.fastbat.shared_kernel.v1": {
+    "claim_ceiling": [
+      "gene_association"
+    ],
+    "display_name": "fastBAT (shared marginal quadratic-form kernel)",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "magma_baseline_gene_test",
+    "implementation_kind": "approximation",
+    "method_id": "gene.fastbat.shared_kernel.v1",
+    "module": "enter_magma.gene.engine",
+    "notes": "Shares marginal quadratic-form kernel with MAGMA-mean; does not constitute independent software agreement.",
+    "null_calibration": "PARTIAL",
+    "numerical_equivalence": "NOT_VERIFIED",
+    "reference_method": "fastBAT",
+    "reference_software": "GCTA"
+  },
+  "gene.magma.snpwise_mean.v1": {
+    "claim_ceiling": [
+      "gene_association"
+    ],
+    "display_name": "MAGMA SNP-wise mean (native approximation)",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "magma_baseline_gene_test",
+    "implementation_kind": "approximation",
+    "method_id": "gene.magma.snpwise_mean.v1",
+    "module": "enter_magma.gene.engine",
+    "notes": "Uses weighted chi-square tail engine; pending official MAGMA binary parity.",
+    "null_calibration": "PARTIAL",
+    "numerical_equivalence": "NOT_VERIFIED",
+    "reference_method": "snp-wise=mean",
+    "reference_software": "MAGMA"
+  },
+  "gene.magma.snpwise_top1.v1": {
+    "claim_ceiling": [
+      "gene_association"
+    ],
+    "display_name": "MAGMA SNP-wise top-1 (M_eff Sidak approximation)",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "magma_baseline_gene_test",
+    "implementation_kind": "approximation",
+    "method_id": "gene.magma.snpwise_top1.v1",
+    "module": "enter_magma.gene.engine",
+    "notes": "Effective-test Sidak approximation rather than exact MVN tail integration.",
+    "null_calibration": "NOT_VERIFIED",
+    "numerical_equivalence": "NOT_VERIFIED",
+    "reference_method": "snp-wise=top",
+    "reference_software": "MAGMA"
+  },
+  "gene.mbat_combo.multigamma.v2": {
+    "claim_ceiling": [
+      "gene_association",
+      "masking_compatible"
+    ],
+    "display_name": "ENTER multi-gamma mBAT-combo",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "mbat_combo_gene_test",
+    "implementation_kind": "native_extension",
+    "method_id": "gene.mbat_combo.multigamma.v2",
+    "module": "enter_magma.gene.engine",
+    "notes": "Preserves per-gamma components and deduplication policy; distinct from official GCTA binary.",
+    "null_calibration": "PARTIAL",
+    "numerical_equivalence": "NOT_VERIFIED",
+    "reference_method": "mBAT-combo",
+    "reference_software": "GCTA"
+  },
+  "geometry.gene_equivalence.v1": {
+    "claim_ceiling": [
+      "experimental_diagnostic"
+    ],
+    "display_name": "ENTER Gene Operator Equivalence Geometry",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "gene_operator_similarity",
+    "implementation_kind": "experimental",
+    "method_id": "geometry.gene_equivalence.v1",
+    "module": "enter_magma.geometry.gene_equivalence",
+    "notes": "ADR-005 experimental diagnostic; cannot promote certified tiers.",
+    "null_calibration": "NOT_VERIFIED",
+    "numerical_equivalence": "NOT_APPLICABLE",
+    "reference_method": "operator_similarity",
+    "reference_software": "ENTER-MAGMA"
+  },
+  "pathway.enter_gls_competitive.v1": {
+    "claim_ceiling": [
+      "ld_aware_pathway_enrichment"
+    ],
+    "display_name": "ENTER LD-Aware GLS Competitive Gene-Set Test",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "gls_competitive_pathway_test",
+    "implementation_kind": "native_reimplementation",
+    "method_id": "pathway.enter_gls_competitive.v1",
+    "module": "enter_magma.pathway.competitive",
+    "notes": "GLS linear model controlling for gene length, SNP count, LD covariates, and gene covariance Sigma_G.",
+    "null_calibration": "PARTIAL",
+    "numerical_equivalence": "NOT_VERIFIED",
+    "reference_method": "competitive_gls",
+    "reference_software": "MAGMA"
+  },
+  "pathway.enter_ld_score_mixture.v1": {
+    "claim_ceiling": [
+      "variance_multiplier_estimate"
+    ],
+    "display_name": "ENTER LD-Score Mixture v1 (GSA-MiXeR-inspired)",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "fit_gsa_mixer_univariate",
+    "implementation_kind": "approximation",
+    "method_id": "pathway.enter_ld_score_mixture.v1",
+    "module": "enter_magma.pathway.gsa_mixer",
+    "notes": "Simplified two-component marginal variance mixture with convergence and Hessian identifiability checks.",
+    "null_calibration": "NOT_VERIFIED",
+    "numerical_equivalence": "NOT_VERIFIED",
+    "reference_method": "GSA-MiXeR",
+    "reference_software": "MiXeR"
+  },
+  "pathway.enter_overlap_null.v2": {
+    "claim_ceiling": [
+      "multiplicity_conditioned_enrichment"
+    ],
+    "display_name": "ENTER Overlap-Aware Pathway Null",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "overlap_aware_pathway_test",
+    "implementation_kind": "native_extension",
+    "method_id": "pathway.enter_overlap_null.v2",
+    "module": "enter_magma.pathway.overlap_null",
+    "notes": "Original ENTER method with streaming stratified permutations and NullSupportCertificate.",
+    "null_calibration": "PARTIAL",
+    "numerical_equivalence": "NOT_APPLICABLE",
+    "reference_method": "overlap_aware_pathway_test",
+    "reference_software": "ENTER-MAGMA"
+  },
+  "spatial.annotation_ols.v1": {
+    "claim_ceiling": [
+      "descriptive_spatial_association"
+    ],
+    "display_name": "ENTER Spatial Annotation OLS (descriptive)",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "spatial_annotation_ols",
+    "implementation_kind": "approximation",
+    "method_id": "spatial.annotation_ols.v1",
+    "module": "enter_magma.cellular.spatial",
+    "notes": "Direct SNP-to-spot annotation OLS without reference LD-score construction; must not be labeled S-LDSC.",
+    "null_calibration": "NOT_VERIFIED",
+    "numerical_equivalence": "NOT_APPLICABLE",
+    "reference_method": "spatial_regression",
+    "reference_software": "gsMap"
+  },
+  "spatial.sldsc_bridge.v1": {
+    "claim_ceiling": [
+      "spatial_sldsc_enrichment"
+    ],
+    "display_name": "ENTER Spatial Stratified LDSC Bridge",
+    "empirical_reproduction": "NOT_RUN",
+    "function": "spatial_sldsc_bridge",
+    "implementation_kind": "native_reimplementation",
+    "method_id": "spatial.sldsc_bridge.v1",
+    "module": "enter_magma.cellular.spatial",
+    "notes": "Constructs annotation-specific LD scores l_{j,s} = sum_k r_{jk}^2 a_{k,s} with genomic block jackknife.",
+    "null_calibration": "PARTIAL",
+    "numerical_equivalence": "NOT_VERIFIED",
+    "reference_method": "spatial_s_ldsc",
+    "reference_software": "gsMap"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "bar_increment": 0,
+  "capabilities": {
+    "combine.acat": "NOT_INSTALLED",
+    "combine.bh_fdr": "NOT_INSTALLED"
+  },
+  "enter_core_compatible": false,
+  "enter_core_installed": false,
+  "enter_core_version": null,
+  "enter_core_wired": false,
+  "min_enter_core_version": "2.1.0",
+  "siblings": {
+    "cgr_enter": null,
+    "enter_coloc": null,
+    "enter_ldsc": null,
+    "enter_twas": null
+  },
+  "siblings_detail": {
+    "cgr_enter": {
+      "installed": false,
+      "min_version": "8.1.0",
+      "state": "NOT_INSTALLED",
+      "version": null,
+      "version_compatible": false
+    },
+    "enter_coloc": {
+      "installed": false,
+      "min_version": "3.1.0",
+      "state": "NOT_INSTALLED",
+      "version": null,
+      "version_compatible": false
+    },
+    "enter_ldsc": {
+      "installed": false,
+      "min_version": "3.0.0",
+      "state": "NOT_INSTALLED",
+      "version": null,
+      "version_compatible": false
+    },
+    "enter_twas": {
+      "installed": false,
+      "min_version": "3.1.0",
+      "state": "NOT_INSTALLED",
+      "version": null,
+      "version_compatible": false
+    }
+  }
+}

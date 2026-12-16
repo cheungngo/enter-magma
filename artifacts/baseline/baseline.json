@@ -1,0 +1,12 @@
+{
+  "bar_increment": 0,
+  "declared_version": "2.0.0",
+  "enter_core_version": null,
+  "file_count": 66,
+  "git_commit": "archive-snapshot-enter-magma-v2.0.0.zip",
+  "package": "enter-magma",
+  "python_version": "3.11.2",
+  "sis_version": "2.1",
+  "source_tree_sha256": "sha256:2d66908defe38947a693e4cb75159dda3b90b1b9e0f55d512aec3dc25dd44d10",
+  "workflow_present": true
+}

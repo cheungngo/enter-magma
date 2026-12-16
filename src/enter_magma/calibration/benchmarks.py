@@ -1,16 +1,25 @@
-"""Reference comparison, null calibration, and Study 103E permanent benchmark."""
+"""Reference comparison, null calibration, Study 103E benchmark, and negative-control suite.
+
+Implements:
+- EM-316: Calibration artifact schema with counts, MCSE, and objective.
+- EM-324: Elimination of self-comparison benchmarks via ``reject_self_comparison``.
+- EM-381: Negative-control disproof suite.
+"""
 
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 from typing import Any, Optional, Sequence, Tuple
 
 import numpy as np
 from scipy import stats
 
 from enter_magma._compat import Lifted, MissingReason
+from enter_magma.audit.claim_linter import lint_prose_claims
 from enter_magma.cellular.single_cell import mbat_scdrs_score
 from enter_magma.contracts.schemas import (
     DatumType,
@@ -18,7 +27,9 @@ from enter_magma.contracts.schemas import (
     ImportedDatumCertificate,
 )
 from enter_magma.gene.engine import GeneTestMode, mbat_combo_gene_test
+from enter_magma.gene.quadratic_forms import evaluate_weighted_chi2
 from enter_magma.pathway.overlap_null import overlap_aware_pathway_test
+from enter_magma.wrappers.base import reject_self_comparison
 
 
 class DiffAttribution(str, Enum):
@@ -37,7 +48,7 @@ class DiffAttribution(str, Enum):
 
 @dataclass(frozen=True)
 class ReferenceComparisonMetrics:
-    """Comprehensive reference-equivalence metrics (MAG-1003)."""
+    """Comprehensive reference-equivalence metrics (MAG-1003, EM-324)."""
 
     method_name: str
     reference_name: str
@@ -54,6 +65,7 @@ class ReferenceComparisonMetrics:
     rank_disagreement_count: int
     alpha: float
     equivalence_established: bool
+    external_reference_verified: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -72,6 +84,7 @@ class ReferenceComparisonMetrics:
             "rank_disagreement_count": self.rank_disagreement_count,
             "alpha": self.alpha,
             "equivalence_established": self.equivalence_established,
+            "external_reference_verified": self.external_reference_verified,
         }
 
 
@@ -84,10 +97,20 @@ def compare_reference_outputs(
     alpha: float = 0.05,
     abs_tol: float = 1e-6,
     log_p_tol: float = 0.1,
+    candidate_artifact_hash: str = "",
+    reference_artifact_hash: str = "",
+    external_reference_verified: bool = False,
 ) -> ReferenceComparisonMetrics:
-    """Compare candidate p-values against a reference without relying on r alone."""
+    """Compare candidate p-values against an independent reference (EM-324)."""
     if len(reference_p) != len(candidate_p):
         raise ValueError("reference_p and candidate_p must have identical lengths.")
+    reject_self_comparison(
+        candidate_id=method_name,
+        reference_id=reference_name,
+    )
+    if candidate_artifact_hash and reference_artifact_hash and candidate_artifact_hash == reference_artifact_hash:
+        raise ValueError("Self-comparison rejected: candidate and reference artifact hashes are identical.")
+
     n_total = len(reference_p)
     ref_valid: list[float] = []
     cand_valid: list[float] = []
@@ -121,6 +144,7 @@ def compare_reference_outputs(
             rank_disagreement_count=0,
             alpha=alpha,
             equivalence_established=False,
+            external_reference_verified=external_reference_verified,
         )
 
     r_arr = np.asarray(ref_valid, dtype=float)
@@ -166,12 +190,43 @@ def compare_reference_outputs(
         rank_disagreement_count=rank_disagree,
         alpha=alpha,
         equivalence_established=equiv,
+        external_reference_verified=external_reference_verified,
+    )
+
+
+def run_analytic_oracle_benchmark() -> ReferenceComparisonMetrics:
+    """Compare ENTER-MAGMA quadratic-form solver against independent scipy chi2/gamma oracles (EM-324)."""
+    test_cases = [
+        (np.array([1.0]), 3.841458820694124, float(stats.chi2.sf(3.841458820694124, df=1))),
+        (np.array([1.0, 1.0]), 5.991464547107979, float(stats.chi2.sf(5.991458820694124, df=2))),
+        (np.array([2.0, 2.0, 2.0]), 12.0, float(stats.gamma.sf(12.0, a=1.5, scale=4.0))),
+        (np.array([1.0, 1.0, 1.0, 1.0]), 9.487729036781154, float(stats.chi2.sf(9.487729036781154, df=4))),
+    ]
+    # Note: exact oracle for case 2 uses 5.991464547107979
+    test_cases[1] = (
+        np.array([1.0, 1.0]),
+        5.991464547107979,
+        float(stats.chi2.sf(5.991464547107979, df=2)),
+    )
+    oracle_p = [tc[2] for tc in test_cases]
+    cand_p = [
+        float(evaluate_weighted_chi2(tc[1], tc[0]).p_value.value)
+        for tc in test_cases
+    ]
+    return compare_reference_outputs(
+        oracle_p,
+        cand_p,
+        method_name="enter_magma.weighted_chi2_sf",
+        reference_name="scipy.stats.analytic_oracle",
+        abs_tol=1e-4,
+        log_p_tol=0.05,
+        external_reference_verified=False,
     )
 
 
 @dataclass(frozen=True)
 class CalibrationSummary:
-    """Empirical null calibration summary with Monte Carlo SE (MAG-1004)."""
+    """Empirical null calibration summary with Monte Carlo SE (MAG-1004, EM-316)."""
 
     scenario: str
     n_simulations: int
@@ -183,6 +238,8 @@ class CalibrationSummary:
     within_3se: bool
     abstention_rate: float
     missingness_fidelity: float
+    rejections: int = 0
+    calibration_objective: str = "SUPER_UNIFORM_CONTROL"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -190,6 +247,8 @@ class CalibrationSummary:
             "n_simulations": self.n_simulations,
             "n_valid": self.n_valid,
             "alpha": self.alpha,
+            "rejections": self.rejections,
+            "calibration_objective": self.calibration_objective,
             "empirical_type_I_error": self.empirical_type_I_error.to_dict(),
             "mc_se": self.mc_se,
             "z_score": self.z_score.to_dict(),
@@ -205,8 +264,9 @@ def run_null_calibration(
     n_simulations: int = 200,
     alpha: float = 0.05,
     seed: int = 2026,
+    out_path: Optional[Path] = None,
 ) -> CalibrationSummary:
-    """Run finite Monte Carlo null calibration with explicit MC standard error."""
+    """Run finite Monte Carlo null calibration with explicit MC standard error (EM-316)."""
     rng = np.random.default_rng(seed)
     p_vals: list[float] = []
     n_abstained = 0
@@ -292,7 +352,7 @@ def run_null_calibration(
     mc_se = math.sqrt(alpha * (1.0 - alpha) / max(n_valid, 1))
     if n_valid == 0:
         miss = Lifted.missing(MissingReason.UNDERPOWERED, scenario=scenario)
-        return CalibrationSummary(
+        summary = CalibrationSummary(
             scenario=scenario,
             n_simulations=n_simulations,
             n_valid=0,
@@ -303,22 +363,88 @@ def run_null_calibration(
             within_3se=False,
             abstention_rate=1.0,
             missingness_fidelity=1.0,
+            rejections=0,
+        )
+    else:
+        rejections = int(np.sum(np.asarray(p_vals) < alpha))
+        emp_rate = rejections / float(n_valid)
+        z_stat = (emp_rate - alpha) / mc_se if mc_se > 0.0 else 0.0
+        summary = CalibrationSummary(
+            scenario=scenario,
+            n_simulations=n_simulations,
+            n_valid=n_valid,
+            alpha=alpha,
+            empirical_type_I_error=Lifted.observed(emp_rate),
+            mc_se=mc_se,
+            z_score=Lifted.observed(float(z_stat)),
+            within_3se=abs(z_stat) <= 3.0,
+            abstention_rate=n_abstained / max(n_simulations, 1),
+            missingness_fidelity=1.0,
+            rejections=rejections,
         )
 
-    emp_rate = float(np.mean(np.asarray(p_vals) < alpha))
-    z_stat = (emp_rate - alpha) / mc_se if mc_se > 0.0 else 0.0
-    return CalibrationSummary(
-        scenario=scenario,
-        n_simulations=n_simulations,
-        n_valid=n_valid,
-        alpha=alpha,
-        empirical_type_I_error=Lifted.observed(emp_rate),
-        mc_se=mc_se,
-        z_score=Lifted.observed(float(z_stat)),
-        within_3se=abs(z_stat) <= 3.0,
-        abstention_rate=n_abstained / max(n_simulations, 1),
-        missingness_fidelity=1.0,
+    if out_path is not None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(summary.to_dict(), indent=2, sort_keys=True), encoding="utf-8")
+    return summary
+
+
+def run_negative_control_suite() -> dict[str, Any]:
+    """Run adversarial negative-control disproof tests (EM-381)."""
+    import tempfile
+    from enter_magma.ingest.readers import MatrixBoundLDCertificate
+    from enter_magma.workflow.manifest import ManifestValidationError, load_study_manifest_raw
+
+    controls: dict[str, bool] = {}
+
+    # 1. Self-comparison must be rejected
+    try:
+        compare_reference_outputs(
+            [0.01, 0.05],
+            [0.01, 0.05],
+            method_name="enter_magma",
+            reference_name="enter_magma",
+        )
+        controls["self_comparison_rejected"] = False
+    except ValueError:
+        controls["self_comparison_rejected"] = True
+
+    # 2. Duplicate YAML keys must be rejected
+    with tempfile.TemporaryDirectory() as td:
+        dup_path = Path(td) / "dup.yaml"
+        dup_path.write_text("study:\n  id: A\n  id: B\n", encoding="utf-8")
+        try:
+            load_study_manifest_raw(dup_path)
+            controls["duplicate_yaml_key_rejected"] = False
+        except (ManifestValidationError, ValueError):
+            controls["duplicate_yaml_key_rejected"] = True
+
+    # 3. Permuting LD matrix without updating certificate must be detected
+    R = np.array([[1.0, 0.7], [0.7, 1.0]], dtype=float)
+    cert = MatrixBoundLDCertificate.from_matrix(
+        R,
+        variant_ids=("chr1:100:A:G", "chr1:200:C:T"),
+        alleles=[("A", "G"), ("C", "T")],
+        genome_build=GenomeBuild.GRCH38,
+        source_uri="negative_control://ld",
+        n_samples=503,
     )
+    R_mut = np.array([[1.0, 0.2], [0.2, 1.0]], dtype=float)
+    controls["mutated_ld_certificate_rejected"] = not cert.verify_matrix(R_mut)
+
+    # 4. Unverified external parity prose claim must be flagged
+    violations = lint_prose_claims(
+        "Our method is numerically equivalent to official MAGMA.",
+        location="negative_control",
+        evidence={"external_parity_verified": False},
+    )
+    controls["unverified_parity_claim_flagged"] = len(violations) > 0
+
+    return {
+        "all_controls_passed": all(controls.values()),
+        "n_controls": len(controls),
+        "controls": controls,
+    }
 
 
 @dataclass(frozen=True)
@@ -361,12 +487,10 @@ def run_study_103e_benchmark(seed: int = 103) -> Study103EBenchmarkReport:
         "CONTROL_PATHWAY": tuple(gene_ids[20:30]),
     }
 
-    # Mode 1: Historical naive overlap-unaware mean z-test
     core_vals = np.array([gene_z[g] for g in pathways["IMMUNE_CORE"]], dtype=float)
     hist_z = float(np.mean(core_vals) / (np.std(core_vals, ddof=1) / math.sqrt(len(core_vals))))
     hist_p = float(stats.norm.sf(hist_z))
 
-    # Mode 2: Contract-corrected overlap-aware streaming permutation null
     report = overlap_aware_pathway_test(
         gene_z_scores=gene_z,
         pathways=pathways,
@@ -379,11 +503,8 @@ def run_study_103e_benchmark(seed: int = 103) -> Study103EBenchmarkReport:
         if core_contract.overlap_aware_p is not None
         else Lifted.missing(MissingReason.INSUFFICIENT_NULL_SUPPORT)
     )
-    res_limited = bool(
-        core_contract.resolution_limited
-    )
+    res_limited = bool(core_contract.resolution_limited)
 
-    # Mode 3: Alternative LD-aware gene-level mBAT-combo estimator
     z_vec = np.array([2.4, -2.2, 0.3, -0.2], dtype=float)
     R = np.array(
         [

@@ -1,44 +1,67 @@
-# enter-magma v2.0.0
+# ENTER-MAGMA v3.0.0 (ENTER-SIS 2.1)
 
-**Audited, ENTER-SIS 2.1 multi-stage GWAS downstream analysis engine** covering canonical variant ingestion, strict LD geometry auditing, modality-preserving variant-to-gene mapping, multi-gamma mBAT-combo gene association, LOCO effector prioritization, LD-aware & overlap-aware pathway testing, donor-aware single-cell & spatial S-LDSC integration, evidence geometry, and offline Scientific Companion HTML reporting.
+**Evidence-certified, empirically executable multi-stage GWAS downstream genomics platform.**
 
-## Standing Scientific Invariants
+`enter-magma` executes variant-to-gene mapping, LD-aware quadratic-form & multi-gamma mBAT-combo gene association, LOCO effector prioritization, overlap-aware pathway testing, donor-aware single-cell enrichment, and spatial heritability/annotation analysis under explicit mathematical contracts, cryptographic provenance ledgers, and an evidence-driven offline Scientific Companion HTML report.
 
-- **`BAR_INCREMENT = 0`**: Downstream re-analysis never fabricates new primary GWAS replications.
-- **`MISS != 0.0`**: Missingness is represented via typed `Lifted[T]` witnesses (`MissingReason`), never silently coerced to `0.0`.
-- **Method Identity Honesty**: Every estimator declares its `MethodImplementation` (`OFFICIAL_REFERENCE_WRAPPER`, `NATIVE_REFERENCE_COMPATIBLE`, `NATIVE_EXTENSION`, `NATIVE_APPROXIMATION`, `EXPERIMENTAL_RESEARCH`) and `ValidationState`.
-- **Matrix-Bound LD Certificates**: `ImportedDatumCertificate` binds matrix shape, dtype, raw byte SHA-256, and variant/allele hashes; mismatched matrices or variant orders are rejected (`MAG-202`).
-- **Assertion-Free Release Gates**: Gates A–H use `require_gate()` (`GateFailure`) so `python -O` enforces identical scientific checks (`MAG-1001`, `ENT244`).
-- **Offline Scientific Companion**: Self-contained HTML5 report with Grounded / Develop / Plain modes, typed Evidence Dependency Graph, and dynamically derived Open Scientific Obligations (`§18`).
+## Scientific architecture
 
-## Quick Start
+1. **Stage 0 — Ingest & LD Geometry:** Build-aware canonical variant keys (`chr:pos:a1:a2`), strict duplicate-key-rejecting YAML/JSON study manifests (`jsonschema`-validated), and `MatrixBoundLDCertificate` binding matrix SHA-256, variant order, allele orientation, and child congruence transformations ($DRD$, $PRP^\top$).
+2. **Stage 1 — Variant-to-Gene Mapping:** Modality-preserving edges keeping observed Hi-C/pcHi-C strictly separated from positional fallbacks.
+3. **Stage 2 — Gene Association:** Deep-tail log-coordinate saddlepoint ($u = -\log(1 - 2t\lambda_{\max})$), controlled finite-truncation Imhof integration, and multi-gamma mBAT-combo with masking diagnostics.
+4. **Stage 3 — Effector Prioritization:** Leave-one-chromosome-out (LOCO) ridge PoPS and uncalibrated relative locus fusion (`effector.enter_locus_fusion.v1`).
+5. **Stage 4 — Pathway Analysis:** LD-aware GLS competitive testing and streaming overlap-aware permutation nulls.
+6. **Stage 5 — Single-Cell & Spatial Enrichment:** Donor-aware matched-control enrichment (cell count never substitutes for biological donor count) and spatial S-LDSC bridge.
+
+## Standing invariants
+
+- `BAR_INCREMENT = 0` — re-analyzing the same primary GWAS across MAGMA, TWAS, Coloc, LDSC, or MR never fabricates independent GWAS replications.
+- `MISS != 0.0` — missing statistics remain lifted (`Lifted[T]`), never silently coerced to `0.0` (enforced by ENT225 AST linting).
+- **Zero `assert` statements in release-critical gate and CLI modules (ENT244):** identical verification under `python` and `python -O`.
+- **No silent synthetic substitution:** empirical study manifests fail closed on missing or invalid inputs instead of substituting synthetic benchmarks.
+- **No self-comparison parity:** external reference equivalence requires independent reference outputs (`reject_self_comparison`).
+
+## Method registry (verified by `enter-magma registry verify-docs`)
+
+| Method ID | Implementation | Level | Numerical Parity | Null Calibration | Empirical Repro | Reference |
+|---|---|---|---|---|---|---|
+| `cellular.scdrs.matched_control.v1` | `approximation` | `V2` | `NOT_VERIFIED` | `PARTIAL` | `NOT_RUN` | scDRS (scDRS) |
+| `effector.enter_locus_fusion.v1` | `heuristic` | `V1` | `NOT_VERIFIED` | `NOT_VERIFIED` | `NOT_RUN` | FLAMES (FLAMES) |
+| `effector.pops.loco_ridge.v1` | `approximation` | `V2` | `NOT_VERIFIED` | `NOT_VERIFIED` | `NOT_RUN` | PoPS (PoPS) |
+| `gene.fastbat.shared_kernel.v1` | `approximation` | `V2` | `NOT_VERIFIED` | `PARTIAL` | `NOT_RUN` | GCTA (fastBAT) |
+| `gene.magma.snpwise_mean.v1` | `approximation` | `V2` | `NOT_VERIFIED` | `PARTIAL` | `NOT_RUN` | MAGMA (snp-wise=mean) |
+| `gene.magma.snpwise_top1.v1` | `approximation` | `V2` | `NOT_VERIFIED` | `NOT_VERIFIED` | `NOT_RUN` | MAGMA (snp-wise=top) |
+| `gene.mbat_combo.multigamma.v2` | `native_extension` | `V2` | `NOT_VERIFIED` | `PARTIAL` | `NOT_RUN` | GCTA (mBAT-combo) |
+| `geometry.gene_equivalence.v1` | `experimental` | `V1` | `NOT_APPLICABLE` | `NOT_VERIFIED` | `NOT_RUN` | ENTER-MAGMA (operator_similarity) |
+| `pathway.enter_gls_competitive.v1` | `native_reimplementation` | `V2` | `NOT_VERIFIED` | `PARTIAL` | `NOT_RUN` | MAGMA (competitive_gls) |
+| `pathway.enter_ld_score_mixture.v1` | `approximation` | `V2` | `NOT_VERIFIED` | `NOT_VERIFIED` | `NOT_RUN` | MiXeR (GSA-MiXeR) |
+| `pathway.enter_overlap_null.v2` | `native_extension` | `V2` | `NOT_APPLICABLE` | `PARTIAL` | `NOT_RUN` | ENTER-MAGMA (overlap_aware_pathway_test) |
+| `spatial.annotation_ols.v1` | `approximation` | `V1` | `NOT_APPLICABLE` | `NOT_VERIFIED` | `NOT_RUN` | gsMap (spatial_regression) |
+| `spatial.sldsc_bridge.v1` | `native_reimplementation` | `V2` | `NOT_VERIFIED` | `PARTIAL` | `NOT_RUN` | gsMap (spatial_s_ldsc) |
+
+## Execution modes
+
+- `synthetic_validation`: Explicit benchmark & regression mode (`examples/synthetic.yaml` or `--synthetic`).
+- `empirical`: Production genomic execution from real GWAS TSV, LD matrix, and GMT pathway files (`examples/empirical.yaml`). Missing inputs fail closed.
+
+## Verification
 
 ```bash
-pip install -e .
+# Install editable with dev + symbolic dependencies
+pip install -e ".[dev,symbolic]"
 
-# Environment, capabilities, and scientific guards
-enter-magma version
-enter-magma doctor
-enter-magma capabilities --json
+# Run full test suite (normal and python -O)
+pytest -q
+python -O -m pytest -q
 
-# Run full registered study workflow + offline Scientific Companion HTML
-enter-magma run examples/study.yaml --out results/
-enter-magma verify-ledger results/
-
-# Run Release Gates A-H (both normal and python -O)
-python -m enter_magma.cli verify-gates --all
-python -O -m enter_magma.cli verify-gates --all
-
-# Run ENT225 + ENT244 AST lint and Study 103E permanent benchmark
+# Run AST lint, Release Gates A-H, negative controls, and registry doc check
 enter-magma lint-ast src/
-enter-magma benchmark --profile 103e
-enter-magma calibrate --profile null --n-sim 200
+enter-magma verify-gates --all --profile standalone
+enter-magma benchmark --profile negative-controls
+enter-magma registry verify-docs --readme README.md
+
+# Inspect environment, live enter-core wiring, and external reference binaries
+enter-magma doctor --probe --json
 ```
 
-## Documentation
-
-- `docs/MATHEMATICAL_APPLICABILITY_REGISTER.md` — Scoped mathematical transfer contracts (`MAG-102`).
-- `docs/KNOWN_LIMITATIONS.md` — Explicit native vs external software boundaries and open obligations.
-- `docs/RELEASE_CRITERIA.md` — Release Gates A–H and metamorphic test coverage (`MT-019`–`MT-048`).
-- `docs/ENTER_COMPANION_CROSSWALK.md` — Grounded / Develop / Plain interpretation architecture.
-- `CHANGELOG.md` — Full v1.0.0 → v2.0.0 upgrade ledger.
+See `docs/KNOWN_LIMITATIONS.md`, `docs/RELEASE_CRITERIA.md`, `docs/ADR-001-enter-magma-architecture.md`, and `docs/FORMAL_BRIDGE_MAP.json` for full epistemic and governance details.

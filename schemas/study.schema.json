@@ -1,31 +1,70 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/cheungngo/enter-magma/schemas/study.schema.json",
-  "title": "ENTER-MAGMA v2.0.0 Study Specification (ENTER-SIS 2.1)",
+  "title": "ENTER-MAGMA v3.0.0 Study Specification (ENTER-SIS 2.1)",
   "type": "object",
   "required": ["schema_version", "study"],
+  "additionalProperties": false,
   "properties": {
-    "schema_version": { "type": "string", "enum": ["2.0", "2.1"] },
+    "schema_version": {
+      "type": "string",
+      "enum": ["2.0", "2.1", "3.0"]
+    },
     "study": {
       "type": "object",
       "required": ["id", "bar_increment"],
+      "additionalProperties": false,
       "properties": {
         "id": { "type": "string", "minLength": 1 },
-        "mode": { "type": "string", "enum": ["synthetic_validation", "discovery", "replication"] },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "empirical",
+            "synthetic_validation",
+            "reference_comparison",
+            "calibration",
+            "discovery",
+            "replication"
+          ]
+        },
+        "genome_build": { "type": "string", "enum": ["GRCh37", "GRCh38", "T2T-CHM13"] },
+        "ancestry": { "type": "string", "minLength": 1 },
         "bar_increment": { "type": "integer", "const": 0 }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gwas_path": { "type": "string", "minLength": 1 },
+        "ld_path": { "type": "string", "minLength": 1 },
+        "ld_source": { "type": "string", "minLength": 1 },
+        "gene_annotation_path": { "type": "string", "minLength": 1 },
+        "eqtl_path": { "type": "string", "minLength": 1 },
+        "hic_path": { "type": "string", "minLength": 1 },
+        "pathways_path": { "type": "string", "minLength": 1 },
+        "single_cell_path": { "type": "string", "minLength": 1 },
+        "spatial_path": { "type": "string", "minLength": 1 },
+        "genome_build": { "type": "string", "enum": ["GRCh37", "GRCh38", "T2T-CHM13"] },
+        "require_content_hashes": { "type": "boolean" },
+        "require_genome_build": { "type": "boolean" },
+        "require_variant_order": { "type": "boolean" }
       }
     },
     "execution": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
-        "backend_policy": { "type": "string", "enum": ["explicit", "standalone"] },
+        "backend_policy": { "type": "string", "enum": ["explicit", "standalone", "core_required"] },
         "allow_silent_fallback": { "type": "boolean", "const": false },
         "random_seed": { "type": "integer" },
-        "memory_mb": { "type": "number", "minimum": 64 }
+        "memory_mb": { "type": "number", "minimum": 64 },
+        "workers": { "type": "integer", "minimum": 1 }
       }
     },
     "gene": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "primary_method": { "type": "string" },
         "reference_comparison": { "type": "string" },
@@ -34,6 +73,7 @@
     },
     "mapping": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "preserve_modalities": { "type": "boolean" },
         "count_fallback_as_functional": { "type": "boolean", "const": false }
@@ -41,6 +81,7 @@
     },
     "pathway": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "declare_background": { "type": "boolean" },
         "report_null_support": { "type": "boolean" },
@@ -49,6 +90,7 @@
     },
     "effector": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "require_loco": { "type": "boolean" },
         "allow_uncalibrated_probability": { "type": "boolean", "const": false }
@@ -56,11 +98,16 @@
     },
     "reporting": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "require_execution_witnesses": { "type": "boolean" },
         "include_open_obligations": { "type": "boolean" },
         "separate_experimental_results": { "type": "boolean" }
       }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Versioned extension namespace for study-specific metadata."
     }
   }
 }

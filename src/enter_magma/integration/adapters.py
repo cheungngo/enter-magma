@@ -1,15 +1,15 @@
-"""Typed cross-repository integration adapters (MAG-901, MAG-902).
+"""Typed cross-repository integration adapters (MAG-901, MAG-902, EM-317, EM-411).
 
 Preserves the standing ENTER invariant:
-    Same GWAS + MAGMA + TWAS + Coloc + LDSC != 4 independent GWAS replications.
+    Same GWAS + MAGMA + TWAS + Coloc + LDSC + MR != independent GWAS replications.
 """
 
 from __future__ import annotations
 
 import hashlib
 import importlib
-import json
 import importlib.metadata
+import json
 from dataclasses import dataclass
 from typing import Any, Mapping, Optional, Sequence, Tuple
 
@@ -18,6 +18,7 @@ from enter_magma._compat import (
     ExecutionWitness,
     Lifted,
     MissingReason,
+    probe_core_operations,
     version_satisfies,
 )
 from enter_magma.contracts.schemas import (
@@ -128,6 +129,32 @@ def probe_ecosystem_capabilities() -> dict[str, IntegrationCapability]:
 
 
 @dataclass(frozen=True)
+class CoreOperationVerification:
+    """Operational delegation verification record for enter-core (EM-317)."""
+
+    operation: str
+    delegation_supported: bool
+    delegation_requested: bool
+    delegation_executed: bool
+    fallback_used: bool
+    output_validated: bool
+    resolved_backend: str
+    error: Optional[str] = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "operation": self.operation,
+            "delegation_supported": self.delegation_supported,
+            "delegation_requested": self.delegation_requested,
+            "delegation_executed": self.delegation_executed,
+            "fallback_used": self.fallback_used,
+            "output_validated": self.output_validated,
+            "resolved_backend": self.resolved_backend,
+            "error": self.error,
+        }
+
+
+@dataclass(frozen=True)
 class EvidenceEdgeRecord:
     """Typed directed edge in the evidence dependency graph (§18.3)."""
 
@@ -190,7 +217,18 @@ def _build_adapter_envelope(
     fallback_reason: str = "",
 ) -> IntegrationEnvelope:
     caps = probe_ecosystem_capabilities()
-    cap = caps[package_name]
+    cap = caps.get(
+        package_name,
+        IntegrationCapability(
+            package_name=package_name,
+            module_name=package_name.replace("-", "_"),
+            min_version="0.0.0",
+            installed=False,
+            installed_version=None,
+            compatible=False,
+            status="NOT_INSTALLED",
+        ),
+    )
 
     if delegated and cap.compatible and payload_data is not None:
         state = ExecutionState.EXECUTED
@@ -252,21 +290,56 @@ def _build_adapter_envelope(
 
 
 class CoreAdapter:
-    """Typed adapter for enter-core contracts and canonical statistics."""
+    """Typed adapter for enter-core contracts and canonical statistics (EM-317)."""
 
     package_name = "enter-core"
 
     @classmethod
+    def verify_operations(
+        cls,
+        *,
+        require_core: bool = False,
+    ) -> dict[str, CoreOperationVerification]:
+        """Execute operation-level verification probes against enter-core."""
+        probe = probe_core_operations()
+        results: dict[str, CoreOperationVerification] = {}
+        ops_map = probe.get('operations', probe) if isinstance(probe.get('operations'), dict) else probe
+        for op_name, rec in ops_map.items():
+            if not isinstance(rec, dict):
+                continue
+            backend = str(rec.get("resolved_backend", "unknown"))
+            delegated = backend.startswith("enter-core")
+            status = str(rec.get("status", "failed"))
+            err = rec.get("error")
+            results[op_name] = CoreOperationVerification(
+                operation=op_name,
+                delegation_supported=delegated,
+                delegation_requested=require_core or delegated,
+                delegation_executed=delegated and status == "probe_executed",
+                fallback_used=bool(rec.get("fallback_used", False)),
+                output_validated=status == "probe_executed",
+                resolved_backend=backend,
+                error=str(err) if err is not None else None,
+            )
+        return results
+
+    @classmethod
     def check(cls, identity: SharedEvidenceIdentity) -> IntegrationEnvelope:
         cap = probe_ecosystem_capabilities()[cls.package_name]
-        if cap.compatible:
+        ops = cls.verify_operations(require_core=False)
+        all_delegated = cap.compatible and all(v.delegation_executed and not v.fallback_used for v in ops.values())
+        if all_delegated:
             return _build_adapter_envelope(
                 package_name=cls.package_name,
                 operation="contract_probe",
                 identity=identity,
                 target_node="enter_magma_contracts",
                 edge_type=EvidenceEdgeType.DIRECT_INPUT,
-                payload_data={"version": cap.installed_version, "bar_increment": 0},
+                payload_data={
+                    "version": cap.installed_version,
+                    "bar_increment": 0,
+                    "operations": {k: v.to_dict() for k, v in ops.items()},
+                },
                 delegated=True,
             )
         return _build_adapter_envelope(
@@ -275,7 +348,11 @@ class CoreAdapter:
             identity=identity,
             target_node="enter_magma_contracts",
             edge_type=EvidenceEdgeType.DIRECT_INPUT,
-            payload_data={"version": "standalone_compat", "bar_increment": 0},
+            payload_data={
+                "version": cap.installed_version or "standalone_compat",
+                "bar_increment": 0,
+                "operations": {k: v.to_dict() for k, v in ops.items()},
+            },
             delegated=False,
             fallback_reason=f"enter-core {cap.status}",
         )
@@ -375,6 +452,48 @@ class LDSCAdapter:
             },
             delegated=False,
             fallback_reason="summary_table_ingestion",
+        )
+
+
+class MRExchangeAdapter:
+    """Optional typed exchange adapter for future ENTER-MR compatibility (EM-411)."""
+
+    package_name = "enter-mr"
+
+    @classmethod
+    def ingest_mr_summary(
+        cls,
+        *,
+        exposure_id: str,
+        outcome_id: str,
+        instrument_set_id: str,
+        n_instruments: int,
+        beta_ivw: float,
+        se_ivw: float,
+        identity: SharedEvidenceIdentity,
+    ) -> IntegrationEnvelope:
+        edge = (
+            EvidenceEdgeType.DEPENDENT_REANALYSIS
+            if identity.gwas_source_id
+            else EvidenceEdgeType.DERIVED_EVIDENCE
+        )
+        return _build_adapter_envelope(
+            package_name=cls.package_name,
+            operation="ingest_mr_summary",
+            identity=identity,
+            target_node=f"mr_exchange:{exposure_id}->{outcome_id}",
+            edge_type=edge,
+            payload_data={
+                "exposure_id": exposure_id,
+                "outcome_id": outcome_id,
+                "instrument_set_id": instrument_set_id,
+                "n_instruments": int(n_instruments),
+                "beta_ivw": float(beta_ivw),
+                "se_ivw": float(se_ivw),
+                "independent_gwas_replication": False,
+            },
+            delegated=False,
+            fallback_reason="optional_mr_exchange_schema",
         )
 
 

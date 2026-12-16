@@ -1,4 +1,4 @@
-"""Scientific Method Identity Registry (MAG-101)."""
+"""Scientific Method Identity Registry & Multi-Dimensional Validation Progression (MAG-101 / EM-314 / EM-322)."""
 
 from __future__ import annotations
 
@@ -29,6 +29,40 @@ class ValidationState(str, Enum):
     NOT_APPLICABLE = "NOT_APPLICABLE"
 
 
+class ValidationLevel(str, Enum):
+    """Presentation-level validation summary V0-V6 (EM-322); underlying axes remain separate."""
+
+    V0 = "V0"  # Declared or documented
+    V1 = "V1"  # Executable implementation
+    V2 = "V2"  # Mathematical fixtures passed
+    V3 = "V3"  # Registered numerical comparisons passed
+    V4 = "V4"  # Statistical calibration completed within a stated domain
+    V5 = "V5"  # Registered empirical reproduction completed
+    V6 = "V6"  # Independent implementation or external study replication documented
+
+
+@dataclass(frozen=True)
+class MethodValidationRecord:
+    """Multi-dimensional validation record separating implementation from evidence axes (EM-322)."""
+
+    method_id: str
+    implementation_kind: str
+    numerical_equivalence: str
+    statistical_calibration: str
+    empirical_reproduction: str
+    external_reference: str
+    applicability_domain: tuple[str, ...]
+    evidence_artifacts: tuple[str, ...] = ()
+    validation_level: ValidationLevel = ValidationLevel.V2
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["validation_level"] = self.validation_level.value
+        d["applicability_domain"] = list(self.applicability_domain)
+        d["evidence_artifacts"] = list(self.evidence_artifacts)
+        return d
+
+
 @dataclass(frozen=True)
 class MethodRegistryEntry:
     """Machine-readable scientific identity for an enter-magma estimator."""
@@ -45,6 +79,20 @@ class MethodRegistryEntry:
     empirical_reproduction: ValidationState
     claim_ceiling: tuple[str, ...]
     notes: str = ""
+    validation_level: ValidationLevel = ValidationLevel.V2
+
+    def to_validation_record(self, evidence_artifacts: tuple[str, ...] = ()) -> MethodValidationRecord:
+        return MethodValidationRecord(
+            method_id=self.method_id,
+            implementation_kind=self.implementation_kind.value,
+            numerical_equivalence=self.numerical_equivalence.value,
+            statistical_calibration=self.null_calibration.value,
+            empirical_reproduction=self.empirical_reproduction.value,
+            external_reference=f"{self.reference_software}:{self.reference_method}",
+            applicability_domain=self.claim_ceiling,
+            evidence_artifacts=evidence_artifacts,
+            validation_level=self.validation_level,
+        )
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -52,6 +100,7 @@ class MethodRegistryEntry:
         d["numerical_equivalence"] = self.numerical_equivalence.value
         d["null_calibration"] = self.null_calibration.value
         d["empirical_reproduction"] = self.empirical_reproduction.value
+        d["validation_level"] = self.validation_level.value
         return d
 
 
@@ -69,6 +118,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("gene_association",),
         notes="Uses weighted chi-square tail engine; pending official MAGMA binary parity.",
+        validation_level=ValidationLevel.V2,
     ),
     "gene.magma.snpwise_top1.v1": MethodRegistryEntry(
         method_id="gene.magma.snpwise_top1.v1",
@@ -83,6 +133,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("gene_association",),
         notes="Effective-test Sidak approximation rather than exact MVN tail integration.",
+        validation_level=ValidationLevel.V2,
     ),
     "gene.mbat_combo.multigamma.v2": MethodRegistryEntry(
         method_id="gene.mbat_combo.multigamma.v2",
@@ -97,6 +148,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("gene_association", "masking_compatible"),
         notes="Preserves per-gamma components and deduplication policy; distinct from official GCTA binary.",
+        validation_level=ValidationLevel.V2,
     ),
     "gene.fastbat.shared_kernel.v1": MethodRegistryEntry(
         method_id="gene.fastbat.shared_kernel.v1",
@@ -111,6 +163,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("gene_association",),
         notes="Shares marginal quadratic-form kernel with MAGMA-mean; does not constitute independent software agreement.",
+        validation_level=ValidationLevel.V2,
     ),
     "effector.pops.loco_ridge.v1": MethodRegistryEntry(
         method_id="effector.pops.loco_ridge.v1",
@@ -125,6 +178,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("polygenic_priority_ranking",),
         notes="Native standardized ridge LOCO scorer with fold-level lineage digests.",
+        validation_level=ValidationLevel.V2,
     ),
     "effector.enter_locus_fusion.v1": MethodRegistryEntry(
         method_id="effector.enter_locus_fusion.v1",
@@ -139,6 +193,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("relative_locus_ranking",),
         notes="Normalized ranking score; not a calibrated posterior probability without external ExWAS calibration.",
+        validation_level=ValidationLevel.V1,
     ),
     "pathway.enter_ld_score_mixture.v1": MethodRegistryEntry(
         method_id="pathway.enter_ld_score_mixture.v1",
@@ -153,6 +208,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("variance_multiplier_estimate",),
         notes="Simplified two-component marginal variance mixture with convergence and Hessian identifiability checks.",
+        validation_level=ValidationLevel.V2,
     ),
     "pathway.enter_overlap_null.v2": MethodRegistryEntry(
         method_id="pathway.enter_overlap_null.v2",
@@ -167,6 +223,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("multiplicity_conditioned_enrichment",),
         notes="Original ENTER method with streaming stratified permutations and NullSupportCertificate.",
+        validation_level=ValidationLevel.V2,
     ),
     "pathway.enter_gls_competitive.v1": MethodRegistryEntry(
         method_id="pathway.enter_gls_competitive.v1",
@@ -181,6 +238,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("ld_aware_pathway_enrichment",),
         notes="GLS linear model controlling for gene length, SNP count, LD covariates, and gene covariance Sigma_G.",
+        validation_level=ValidationLevel.V2,
     ),
     "cellular.scdrs.matched_control.v1": MethodRegistryEntry(
         method_id="cellular.scdrs.matched_control.v1",
@@ -195,6 +253,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("cell_score_enrichment",),
         notes="Native mean/variance matched-control scorer with non-overlapping control-pool enforcement.",
+        validation_level=ValidationLevel.V2,
     ),
     "spatial.annotation_ols.v1": MethodRegistryEntry(
         method_id="spatial.annotation_ols.v1",
@@ -209,6 +268,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("descriptive_spatial_association",),
         notes="Direct SNP-to-spot annotation OLS without reference LD-score construction; must not be labeled S-LDSC.",
+        validation_level=ValidationLevel.V1,
     ),
     "spatial.sldsc_bridge.v1": MethodRegistryEntry(
         method_id="spatial.sldsc_bridge.v1",
@@ -223,12 +283,13 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("spatial_sldsc_enrichment",),
         notes="Constructs annotation-specific LD scores l_{j,s} = sum_k r_{jk}^2 a_{k,s} with genomic block jackknife.",
+        validation_level=ValidationLevel.V2,
     ),
     "geometry.gene_equivalence.v1": MethodRegistryEntry(
         method_id="geometry.gene_equivalence.v1",
         display_name="ENTER Gene Operator Equivalence Geometry",
         implementation_kind=MethodImplementation.EXPERIMENTAL,
-        module="enter_magma.geometry.gene_equivalence",
+        module="enter_magma.geometry.evidence_geometry",
         function="gene_operator_similarity",
         reference_software="ENTER-MAGMA",
         reference_method="operator_similarity",
@@ -237,6 +298,7 @@ DEFAULT_METHOD_REGISTRY: dict[str, MethodRegistryEntry] = {
         empirical_reproduction=ValidationState.NOT_RUN,
         claim_ceiling=("experimental_diagnostic",),
         notes="ADR-005 experimental diagnostic; cannot promote certified tiers.",
+        validation_level=ValidationLevel.V1,
     ),
 }
 
@@ -249,3 +311,32 @@ def get_method_entry(method_id: str) -> MethodRegistryEntry:
 
 def list_method_registry() -> tuple[MethodRegistryEntry, ...]:
     return tuple(DEFAULT_METHOD_REGISTRY[k] for k in sorted(DEFAULT_METHOD_REGISTRY))
+
+
+def export_registry_markdown() -> str:
+    """Generate a live Markdown table from DEFAULT_METHOD_REGISTRY (EM-314)."""
+    lines = [
+        "| Method ID | Implementation | Level | Numerical Parity | Null Calibration | Empirical Repro | Reference |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for m in list_method_registry():
+        lines.append(
+            f"| `{m.method_id}` | `{m.implementation_kind.value}` | `{m.validation_level.value}` | "
+            f"`{m.numerical_equivalence.value}` | `{m.null_calibration.value}` | "
+            f"`{m.empirical_reproduction.value}` | {m.reference_software} ({m.reference_method}) |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def verify_registry_docs(markdown_text: str | Any) -> tuple[bool, list[str]]:
+    """Verify that a Markdown document (or Path to one) matches every live method_id and implementation_kind (EM-314)."""
+    from pathlib import Path
+    if isinstance(markdown_text, Path):
+        markdown_text = markdown_text.read_text(encoding="utf-8")
+    missing: list[str] = []
+    for m in list_method_registry():
+        if m.method_id not in markdown_text:
+            missing.append(f"Missing method_id in docs: {m.method_id}")
+        elif m.implementation_kind.value not in markdown_text:
+            missing.append(f"Missing implementation_kind {m.implementation_kind.value} for {m.method_id}")
+    return (len(missing) == 0), missing

@@ -18,7 +18,7 @@ from enter_magma._compat import BAR_INCREMENT, ExecutionWitness, Lifted, Missing
 
 
 class DatumType(str, Enum):
-    """Supported imported data modalities (Host-C-Measure-A)."""
+    """Supported imported data modalities (Imported-Datum-Measure-A (ENTER-IMPORTED-DATUM-001))."""
 
     GWAS_SUMSTATS = "gwas_sumstats"
     LD_MATRIX = "ld_matrix"
@@ -147,7 +147,7 @@ def _canonical_array_digest(arr: np.ndarray) -> str:
 
 @dataclass(frozen=True)
 class ImportedDatumCertificate:
-    """Versioned, SHA-256 hashed imported datum certificate (Host-C-Measure-A)."""
+    """Versioned, SHA-256 hashed imported datum certificate (Imported-Datum-Measure-A (ENTER-IMPORTED-DATUM-001))."""
 
     datum_type: DatumType
     sha256: str

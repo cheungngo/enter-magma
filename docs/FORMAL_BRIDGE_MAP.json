@@ -1,0 +1,56 @@
+{
+  "schema_version": "3.0.0",
+  "sis_version": "2.1",
+  "bar_increment": 0,
+  "description": "Formal bridge map linking ENTER-MAGMA v3.0.0 mathematical invariants to symbolic SymPy tests and external proof obligations (EM-344).",
+  "identities": [
+    {
+      "id": "FB-001",
+      "name": "ACAT single-input exact identity",
+      "formula": "p_ACAT([p]) = 0.5 - (1/pi) * arctan(tan((0.5 - p) * pi)) = p for p in (0, 1)",
+      "code_symbol": "enter_magma._compat.acat_array_with_witness",
+      "symbolic_test": "tests/symbolic/test_symbolic_identities.py::TestSymbolicIdentities::test_acat_single_input_identity",
+      "status": "SYMBOLICALLY_VERIFIED"
+    },
+    {
+      "id": "FB-002",
+      "name": "Weighted chi-squared cumulant identity",
+      "formula": "kappa_r(sum_i lambda_i chi2_1) = 2^(r-1) * (r-1)! * sum_i lambda_i^r",
+      "code_symbol": "enter_magma.gene.quadratic_forms.evaluate_weighted_chi2",
+      "symbolic_test": "tests/symbolic/test_symbolic_identities.py::TestSymbolicIdentities::test_weighted_chi2_cumulants",
+      "status": "SYMBOLICALLY_VERIFIED"
+    },
+    {
+      "id": "FB-003",
+      "name": "Saddlepoint log-coordinate scale invariance",
+      "formula": "K_cX(t / c) = K_X(t) for c > 0 under u = -log(1 - 2*t*lambda_max)",
+      "code_symbol": "enter_magma.gene.quadratic_forms._saddlepoint_sf",
+      "symbolic_test": "tests/symbolic/test_symbolic_identities.py::TestSymbolicIdentities::test_saddlepoint_scale_invariance",
+      "status": "SYMBOLICALLY_VERIFIED"
+    },
+    {
+      "id": "FB-004",
+      "name": "Allele-flip LD congruence invariance",
+      "formula": "z' = D z, R' = D R D with D = diag(+-1) => z'^T R'^-1 z' = z^T R^-1 z",
+      "code_symbol": "enter_magma.ingest.readers.MatrixBoundLDCertificate.flip_alleles",
+      "symbolic_test": "tests/symbolic/test_symbolic_identities.py::TestSymbolicIdentities::test_allele_flip_quadratic_invariance",
+      "status": "SYMBOLICALLY_VERIFIED"
+    },
+    {
+      "id": "FB-005",
+      "name": "GLS whitening identity",
+      "formula": "Sigma^(-1/2) Sigma Sigma^(-1/2) = I for symmetric positive definite Sigma",
+      "code_symbol": "enter_magma.pathway.gls_competitive",
+      "symbolic_test": "tests/symbolic/test_symbolic_identities.py::TestSymbolicIdentities::test_gls_whitening_identity",
+      "status": "SYMBOLICALLY_VERIFIED"
+    },
+    {
+      "id": "FB-006",
+      "name": "Log-space masking delta sign preservation",
+      "formula": "Delta_mask = -log10(p_mbat) - (-log10(p_magma)) = log10(p_magma / p_mbat)",
+      "code_symbol": "enter_magma.gene.engine.mbat_combo_gene_test",
+      "symbolic_test": "tests/symbolic/test_symbolic_identities.py::TestSymbolicIdentities::test_log_space_masking_delta",
+      "status": "SYMBOLICALLY_VERIFIED"
+    }
+  ]
+}

@@ -48,7 +48,7 @@ from enter_magma.registry import (
     ValidationState,
 )
 
-__version__ = "2.0.0"
+__version__ = "3.0.0"
 SIS_VERSION = "2.1"
 MIN_ENTER_CORE_VERSION = "2.1.0"
 

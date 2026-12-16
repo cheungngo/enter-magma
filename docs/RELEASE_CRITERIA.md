@@ -1,16 +1,17 @@
-# Release Criteria & Gates A–H (MAG-1002)
+# Release Criteria & Profiles (ENTER-MAGMA v3.0.0)
 
-`enter-magma` enforces eight assertion-free release gates via `enter_magma.audit.gates.run_all_gates()` and `enter-magma verify-gates --all` (identical behavior under `python` and `python -O`).
+`enter-magma v3.0.0` separates **software release readiness**, **method validation**, and **study-level biological evidence** across four explicit release profiles (`ReleaseProfile`):
 
-| Gate | Domain | Requirement |
-|---|---|---|
-| **A** | Numerical correctness | Exact quadratic forms, log-space masking recovery, LD validation |
-| **B** | Missingness & contracts | Typed `Lifted.missing`, zero-SE refusal, no target-as-control reuse |
-| **C** | Reference equivalence | Explicit `NOT_RUN` unless external reference comparison is supplied |
-| **D** | Ablation & sensitivity | Modality-preserving Hi-C fallback separation & six-way ablation |
-| **E** | Statistical calibration | Monte Carlo null Type-I error within 3 MC SE (or explicit `NOT_RUN`) |
-| **F** | Cross-repo interoperability | Operation-level `ExecutionWitness` & `EvidenceDependencyGraph` |
-| **G** | Resource scalability | `SpatialResourcePlan` memory-budget enforcement |
-| **H** | Scientific reporting | `ENT221`–`ENT246` claim linter + `ENT225`/`ENT244` zero AST violations |
+| Profile | Required Passing Gates | Permitted `NOT_RUN` Gates | Notes |
+| --- | --- | --- | --- |
+| `standalone` | A, B, D, F (standalone), G, H | C, E | Default local/CI profile; reports `PASSED_RELEASE_READY` with open gates `["C", "E"]` explicitly listed. |
+| `core-required` | A, B, D, F (live `enter-core` delegation without fallback), G, H | C, E | Enforced in `.github/workflows/core-wired.yml`. |
+| `scientifically-validated` | A, B, C (artifact-backed), D, E (artifact-backed), F, G, H | None | Requires real external binary parity (Gate C) and null calibration (Gate E) artifacts. |
+| `integrated-release` | A, B, C, D, E, F (live `enter-core`), G, H | None | Full scientific + ecosystem release profile. |
 
-A skipped gate is always reported as `NOT_RUN`, never `PASSED`.
+## Non-Negotiable Standing Invariants
+- `BAR_INCREMENT = 0`
+- `MISS != 0.0` (verified by ENT225 AST linter)
+- Zero Python `assert` statements in release-critical gate/CLI modules (ENT244; identical execution under `python` and `python -O`)
+- No silent synthetic substitution in empirical study mode
+- No self-comparison in reference parity benchmarks (`reject_self_comparison`)

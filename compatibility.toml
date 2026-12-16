@@ -1,7 +1,7 @@
 # Single source of truth for ENTER-MAGMA v2.0.0 ecosystem compatibility (MAG-902)
 [package]
 name = "enter-magma"
-version = "2.0.0"
+version = "3.0.0"
 sis_version = "2.1"
 bar_increment = 0
 python_requires = ">=3.11"

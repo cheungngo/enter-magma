@@ -1,0 +1,10 @@
+schema_version: "2.1"
+study:
+  id: ENTER_MAGMA_SYNTHETIC_VALIDATION_01
+  mode: synthetic_validation
+  genome_build: GRCh38
+  bar_increment: 0
+execution:
+  random_seed: 2026
+  memory_mb: 8192
+  allow_silent_fallback: false

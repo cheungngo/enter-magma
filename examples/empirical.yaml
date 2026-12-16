@@ -1,0 +1,14 @@
+schema_version: "2.1"
+study:
+  id: ENTER_MAGMA_EMPIRICAL_TEMPLATE_01
+  mode: empirical
+  genome_build: GRCh38
+  bar_increment: 0
+inputs:
+  gwas_path: data/gwas_sumstats.tsv
+  ld_path: data/ld_matrix.tsv
+  pathways_path: data/pathways.gmt
+execution:
+  random_seed: 2026
+  memory_mb: 16384
+  allow_silent_fallback: false

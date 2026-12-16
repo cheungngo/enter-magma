@@ -1,0 +1,70 @@
+[
+  {
+    "gate_id": "A",
+    "name": "Numerical correctness",
+    "status": "PASSED",
+    "details": {
+      "masking_p": 6.661338147750939e-15,
+      "naive_sig": 37,
+      "aware_sig": 1
+    }
+  },
+  {
+    "gate_id": "B",
+    "name": "Missingness and contracts",
+    "status": "PASSED",
+    "details": {}
+  },
+  {
+    "gate_id": "C",
+    "name": "Reference equivalence",
+    "status": "NOT_RUN",
+    "details": {
+      "note": "External GCTA/MAGMA/FLAMES/MiXeR/scDRS/gsMap binaries not invoked in offline check."
+    }
+  },
+  {
+    "gate_id": "D",
+    "name": "Ablation and sensitivity",
+    "status": "PASSED",
+    "details": {
+      "arms": 6
+    }
+  },
+  {
+    "gate_id": "E",
+    "name": "Statistical calibration",
+    "status": "NOT_RUN",
+    "details": {
+      "note": "Run `enter-magma calibrate --profile null` for full Monte Carlo null calibration."
+    }
+  },
+  {
+    "gate_id": "F",
+    "name": "Cross-repository interoperability",
+    "status": "PASSED",
+    "details": {
+      "enter_core_wired": false,
+      "capabilities": {
+        "combine.acat": "NOT_INSTALLED",
+        "combine.bh_fdr": "NOT_INSTALLED"
+      }
+    }
+  },
+  {
+    "gate_id": "G",
+    "name": "Resource scalability",
+    "status": "PASSED",
+    "details": {
+      "dense_100k_mb": 76293.9
+    }
+  },
+  {
+    "gate_id": "H",
+    "name": "Scientific reporting",
+    "status": "PASSED",
+    "details": {
+      "ast_violations": 0
+    }
+  }
+]
